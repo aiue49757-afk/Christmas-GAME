@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Christmas Game 🎄</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#071b16;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{
+ padding:18px 8px;background:#10452c;
+ border-bottom:3px solid #d6ad45;
+}
+h1{color:#ffe59b;margin:5px;font-size:25px}
+.sub{color:#d7e9d9;font-size:12px}
+.stats{
+ display:flex;justify-content:space-around;
+ padding:12px;background:#102c22;
+ font-weight:bold;
+}
+.stat{font-size:13px}
+.stat span{display:block;color:#ffdf83;font-size:20px;margin-top:5px}
+#game{
+ position:relative;height:390px;margin:12px;
+ overflow:hidden;border:3px solid #d5b04e;
+ border-radius:15px;
+ background:linear-gradient(#123f35,#071d1a);
+ touch-action:none;
+}
+#game:before{
+ content:"❄️   ✨      ❄️       ✨";
+ position:absolute;top:12px;width:100%;
+ opacity:.6;pointer-events:none;
+}
+#objects span{
+ position:absolute;font-size:31px;
+ transform:translate(-50%,-50%);
+}
+#basket{
+ position:absolute;bottom:8px;
+ left:50%;transform:translateX(-50%);
+ font-size:48px;
+}
+#start{
+ background:#d5a936;color:#173222;
+ border:0;border-radius:30px;
+ padding:13px 35px;font-size:17px;
+ font-weight:bold;margin:8px;
+}
+#message{color:#ffe59b;min-height:22px}
+.treebox{
+ margin:12px;padding:15px;
+ background:#123b2b;border:2px solid #cba94f;
+ border-radius:15px;
+}
+.tree{position:relative;margin:auto;width:230px;height:245px}
+.treeShape{
+ position:absolute;inset:5px 0 0;
+ font-size:190px;line-height:225px;
+}
+#ornaments{
+ position:absolute;inset:0;
+ display:flex;flex-wrap:wrap;
+ align-content:center;justify-content:center;
+ padding:25px;gap:5px;
+ font-size:18px;pointer-events:none;
+}
+.count{color:#ffdf83;font-weight:bold}
+nav{
+ position:sticky;bottom:0;
+ display:flex;background:#102c22;
+ border-top:2px solid #d5ae4b;
+ padding:10px;gap:10px;
+}
+nav button{
+ flex:1;padding:13px 5px;
+ border:1px solid #d6b04b;
+ border-radius:12px;background:#18553b;
+ color:white;font-size:15px;font-weight:bold;
+}
+#ranking{display:none;padding:15px}
+.rankrow{
+ display:flex;justify-content:space-between;
+ background:#16432e;margin:7px 0;
+ padding:12px;border-radius:9px;
+}
+.small{font-size:12px;color:#cbd9ce}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎄 CHRISTMAS GAME 🎄</h1>
+<div class="sub">CATCH THE CHRISTMAS ITEMS!</div>
+</header>
+
+<div id="play">
+<div class="stats">
+ <div class="stat">⭐ SCORE<span id="score">0</span></div>
+ <div class="stat">⏱ TIME<span id="time">60</span></div>
+ <div class="stat">🏆 BEST<span id="best">0</span></div>
+</div>
+
+<div id="game">
+ <div id="objects"></div>
+ <div id="basket">🧺</div>
+</div>
+
+<button id="start" onclick="startGame()">🎮 GAME START</button>
+<div id="message">画面を左右に動かしてキャッチしよう！</div>
+
+<div class="treebox">
+<h2>🎄 MY CHRISTMAS TREE</h2>
+<div class="tree">
+ <div class="treeShape">🎄</div>
+ <div id="ornaments"></div>
+</div>
+<div class="count">🎁 飾りの総数：<span id="total">0</span>個</div>
+<div class="small">キャッチしたアイテムがツリーに追加されるよ！</div>
+</div>
+</div>
+
+<div id="ranking">
+<h2>🏆 CHRISTMAS TOP 10</h2>
+<div class="small">この端末に保存された記録（仮）</div>
+<div id="ranklist"></div>
+</div>
+
+<nav>
+<button onclick="showPage('play')">🎮 ゲーム</button>
+<button onclick="showPage('ranking')">🏆 ランキング</button>
+</nav>
+
+<script>
+const emojis=["🎁","⭐","🔔","🎀","🍬","❄️","🧦"];
+const keys=["gift","star","bell","ribbon","candy","snow","sock"];
+
+let score=0,time=60,running=false;
+let items=[],timer=null,spawn=null,last=0;
+let playerX=50;
+
+let saved=JSON.parse(localStorage.getItem("christmasTree")||"{}");
+let total=Number(saved.total)||0;
+let counts=saved.counts||{};
+
+let records=JSON.parse(localStorage.getItem("christmasScores")||"[]");
+let best=Number(localStorage.getItem("christmasBest")||0);
+
+document.getElementById("best").textContent=best;
+
+function saveTree(){
+ localStorage.setItem("christmasTree",JSON.stringify({
+  total:total,counts:counts
+ }));
+}
+
+function renderTree(){
+ document.getElementById("total").textContent=total;
+ const area=document.getElementById("ornaments");
+ area.innerHTML="";
+ // 表示数を抑えてスマホの動作を軽くする
+ let shown=0;
+ keys.forEach((key,i)=>{
+  let amount=counts[key]||0;
+  for(let j=0;j<Math.min(amount,8)&&shown<45;j++){
+   let e=document.createElement("span");
+   e.textContent=emojis[i];
+   area.appendChild(e);
+   shown++;
+  }
+ });
+}
+renderTree();
+
+function showPage(page){
+ document.getElementById("play").style.display=
+ page==="play"?"block":"none";
+ document.getElementById("ranking").style.display=
+ page==="ranking"?"block":"none";
+ if(page==="ranking")renderRanking();
+}
+
+function renderRanking(){
+ const area=document.getElementById("ranklist");
+ area.innerHTML="";
+ records.slice(0,10).forEach((r,i)=>{
+  let row=document.createElement("div");
+  row.className="rankrow";
+  row.innerHTML="<b>"+["🥇","🥈","🥉"][i]||"";
+  row.innerHTML="";
+  let name=document.createElement("b");
+  name.textContent=(i+1)+"位　"+r.name;
+  let pts=document.createElement("b");
+  pts.textContent=r.score+" pt";
+  row.append(name,pts);
+  area.appendChild(row);
+ });
+ if(records.length===0)area.textContent="まだ記録がありません";
+}
+
+const game=document.getElementById("game");
+const basket=document.getElementById("basket");
+
+function movePlayer(e){
+ if(!running)return;
+ const rect=game.getBoundingClientRect();
+ playerX=Math.max(7,Math.min(93,
+ (e.clientX-rect.left)/rect.width*100));
+ basket.style.left=playerX+"%";
+}
+game.addEventListener("pointerdown",e=>{
+ game.setPointerCapture(e.pointerId);
+ movePlayer(e);
+});
+game.addEventListener("pointermove",movePlayer);
+
+function makeItem(){
+ const el=document.createElement("span");
+ const i=Math.floor(Math.random()*emojis.length);
+ const item={
+  x:Math.random()*90+5,
+  y:-15,
+  speed:1.8+Math.random()*1.5,
+  type:i,el:el
+ };
+ el.textContent=emojis[i];
+ document.getElementById("objects").appendChild(el);
+ items.push(item);
+}
+
+function startGame(){
+ if(running)return;
+ score=0;time=60;items=[];
+ document.getElementById("score").textContent=score;
+ document.getElementById("time").textContent=time;
+ document.getElementById("message").textContent="🎄 キャッチ開始！！";
+ document.getElementById("objects").innerHTML="";
+ running=true;
+ last=performance.now();
+ spawn=setInterval(makeItem,650);
+ timer=setInterval(()=>{
+  time--;
+  document.getElementById("time").textContent=time;
+  if(time<=0)endGame();
+ },1000);
+ requestAnimationFrame(loop);
+}
+
+function loop(now){
+ if(!running)return;
+ const elapsed=Math.min((now-last)/16.67,3);
+ last=now;
+ const rect=game.getBoundingClientRect();
+ const basketY=rect.height-55;
+ items=items.filter(item=>{
+  item.y+=item.speed*elapsed;
+  item.el.style.left=item.x+"%";
+  item.el.style.top=item.y+"px";
+  if(item.y>=basketY-12&&item.y<=basketY+30&&
+  Math.abs(item.x-playerX)<12){
+   score+=10;
+   total++;
+   counts[keys[item.type]]=(counts[keys[item.type]]||0)+1;
+   document.getElementById("score").textContent=score;
+   renderTree();
+   saveTree();
+   item.el.remove();
+   return false;
+  }
+  if(item.y>rect.height+30){
+   item.el.remove();
+   return false;
+  }
+  return true;
+ });
+ requestAnimationFrame(loop);
+}
+
+function endGame(){
+ running=false;
+ clearInterval(timer);
+ clearInterval(spawn);
+ items.forEach(i=>i.el.remove());
+ items=[];
+ if(score>best){
+  best=score;
+  localStorage.setItem("christmasBest",best);
+ }
+ document.getElementById("best").textContent=best;
+ records.push({name:"Player",score:score});
+ records.sort((a,b)=>b.score-a.score);
+ records=records.slice(0,10);
+ localStorage.setItem("christmasScores",JSON.stringify(records));
+ document.getElementById("message").textContent=
+ "🎉 終了！今回のスコア："+score+" pt";
+ document.getElementById("start").textContent="🔄 もう一度プレイ";
+}
+
+</script>
+</body>
+</html>
