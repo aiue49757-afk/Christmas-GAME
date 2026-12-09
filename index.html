@@ -5,59 +5,162 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Christmas Game 🎄</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
  margin:0;background:#071b16;color:white;
- font-family:Arial,sans-serif;text-align:center;
+ font-family:"Hiragino Maru Gothic ProN","Yu Gothic",Arial,sans-serif;text-align:center;
 }
 header{
- padding:18px 8px;background:#10452c;
+ padding:16px 8px;background:#10452c;
  border-bottom:3px solid #d6ad45;
 }
-h1{color:#ffe59b;margin:5px;font-size:25px}
+h1{color:#ffe59b;margin:4px;font-size:24px}
 .sub{color:#d7e9d9;font-size:12px}
 .stats{
  display:flex;justify-content:space-around;
- padding:12px;background:#102c22;
+ padding:10px;background:#102c22;
  font-weight:bold;
 }
 .stat{font-size:13px}
-.stat span{display:block;color:#ffdf83;font-size:20px;margin-top:5px}
+.stat span{display:block;color:#ffdf83;font-size:20px;margin-top:4px}
+
+/* 参考画像風の街並み＆ツリーステージ */
 #game{
- position:relative;height:390px;margin:12px;
+ position:relative;height:430px;margin:12px auto;max-width:460px;
  overflow:hidden;border:3px solid #d5b04e;
  border-radius:15px;
- background:linear-gradient(#123f35,#071d1a);
- touch-action:none;
+ background:
+  radial-gradient(circle at 50% 18%, rgba(165,215,255,.22), transparent 45%),
+  linear-gradient(180deg, #0b1a29 0%, #153147 55%, #c9dce8 85%, #dfeef7 100%);
+ touch-action:none;user-select:none;
 }
-#game:before{
- content:"❄️   ✨      ❄️       ✨";
- position:absolute;top:12px;width:100%;
- opacity:.6;pointer-events:none;
+.sky-stars{
+ position:absolute;inset:0;pointer-events:none;
+ background-image:
+  radial-gradient(2px 2px at 15% 15%, #fff, transparent),
+  radial-gradient(2px 2px at 35% 10%, #ffe9a8, transparent),
+  radial-gradient(2px 2px at 75% 14%, #fff, transparent),
+  radial-gradient(3px 3px at 88% 24%, #fff8d6, transparent);
+ opacity:.85;
 }
+.sleigh{
+ position:absolute;top:10%;right:-70px;font-size:24px;opacity:.75;
+ pointer-events:none;animation:sleighFly 18s linear infinite;
+}
+@keyframes sleighFly{
+ 0%{transform:translateX(0) translateY(0) rotate(-6deg)}
+ 50%{transform:translateX(-300px) translateY(12px) rotate(-4deg)}
+ 100%{transform:translateX(-540px) translateY(20px) rotate(-6deg)}
+}
+.village{
+ position:absolute;left:0;right:0;bottom:78px;height:130px;
+ pointer-events:none;z-index:1;
+}
+.house{
+ position:absolute;bottom:0;border-radius:6px 6px 0 0;
+ box-shadow:inset 0 6px 0 rgba(255,255,255,.75);
+}
+.house.left{left:-10px;width:105px;height:105px;background:#1c7a3e}
+.house.right{right:-10px;width:102px;height:96px;background:#b8332a}
+.window{
+ position:absolute;top:28px;width:22px;height:25px;border-radius:3px;
+ background:#ffe875;box-shadow:0 0 10px rgba(255,232,117,.8);
+ border:2px solid #5a381e;
+}
+.house.left .window{right:16px}
+.house.right .window{left:16px}
+.snow-ground{
+ position:absolute;left:-10%;right:-10%;bottom:0;height:92px;
+ background:linear-gradient(180deg,#eef7fc 0%,#cbe0ee 100%);
+ border-top-left-radius:55% 24px;border-top-right-radius:55% 24px;
+ pointer-events:none;z-index:1;
+}
+.stage-tree{
+ position:absolute;left:50%;bottom:66px;transform:translateX(-50%);
+ width:230px;height:280px;pointer-events:none;z-index:2;
+ display:flex;align-items:flex-end;justify-content:center;
+}
+.stage-tree-shape{
+ width:0;height:0;position:relative;
+ filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));
+}
+.stage-tree-shape::before,.stage-tree-shape::after,.stage-tree-top{
+ content:"";position:absolute;left:50%;transform:translateX(-50%);
+ width:0;height:0;border-style:solid;
+}
+.stage-tree-top{
+ bottom:155px;border-width:0 48px 75px 48px;
+ border-color:transparent transparent #1f6b36 transparent;
+}
+.stage-tree-shape::before{
+ bottom:90px;border-width:0 76px 102px 76px;
+ border-color:transparent transparent #195b2d transparent;
+}
+.stage-tree-shape::after{
+ bottom:15px;border-width:0 104px 118px 104px;
+ border-color:transparent transparent #134a24 transparent;
+}
+
+#objects{position:absolute;inset:0;z-index:4;pointer-events:none}
 #objects span{
  position:absolute;font-size:31px;
  transform:translate(-50%,-50%);
+ filter:drop-shadow(0 3px 4px rgba(0,0,0,.4));
 }
 #basket{
- position:absolute;bottom:8px;
+ position:absolute;bottom:76px;
  left:50%;transform:translateX(-50%);
- font-size:48px;z-index:2;
+ font-size:44px;z-index:5;transition:transform .12s, filter .12s;
 }
+#basket.boost{
+ transform:translateX(-50%) scale(1.12);
+ filter:drop-shadow(0 0 10px #7dff9b);
+}
+
+/* 参考画像風の木製ボタン群（ステージ下部） */
+.wood-dock{
+ position:absolute;left:0;right:0;bottom:8px;z-index:8;
+ display:flex;justify-content:space-around;align-items:center;
+ padding:0 14px;
+}
+.wood-pad{
+ width:66px;height:56px;border-radius:16px;
+ border:2px solid #4e2310;
+ background:linear-gradient(180deg,#cf6935 0%,#8d3b18 100%);
+ box-shadow:inset 0 2px 0 rgba(255,219,176,.5), 0 4px 0 #3f1909;
+ display:flex;align-items:center;justify-content:center;
+ cursor:pointer;
+}
+.wood-pad:active,.wood-pad.active{
+ transform:translateY(3px);
+ box-shadow:inset 0 2px 0 rgba(255,219,176,.35), 0 1px 0 #3f1909;
+}
+.pad-dot{width:20px;height:20px;border-radius:50%;background:#fff8eb}
+.pad-orb{
+ width:26px;height:26px;border-radius:50%;
+ background:radial-gradient(circle at 32% 28%, #b9ffbf 0%, #37c947 50%, #166b22 100%);
+ border:2px solid #281006;
+}
+.pad-up{
+ width:0;height:0;
+ border-left:12px solid transparent;border-right:12px solid transparent;
+ border-bottom:20px solid #fff8eb;
+}
+
 #start{
  background:#d5a936;color:#173222;
  border:0;border-radius:30px;
  padding:13px 35px;font-size:17px;
- font-weight:bold;margin:8px;
+ font-weight:bold;margin:8px 5px;cursor:pointer;
 }
 #music{
  background:#18553b;color:white;
  border:1px solid #d6b04b;border-radius:20px;
- padding:10px 20px;font-weight:bold;margin:5px;
+ padding:10px 20px;font-weight:bold;margin:5px;cursor:pointer;
 }
-#message{color:#ffe59b;min-height:22px}
+#message{color:#ffe59b;min-height:22px;padding:0 10px;font-weight:bold}
 .treebox{
- margin:12px;padding:15px;
+ margin:12px auto;max-width:460px;padding:15px;
  background:#123b2b;border:2px solid #cba94f;
  border-radius:15px;
 }
@@ -75,7 +178,7 @@ h1{color:#ffe59b;margin:5px;font-size:25px}
 }
 .count{color:#ffdf83;font-weight:bold}
 nav{
- position:sticky;bottom:0;
+ position:sticky;bottom:0;z-index:15;
  display:flex;background:#102c22;
  border-top:2px solid #d5ae4b;
  padding:10px;gap:10px;
@@ -84,9 +187,9 @@ nav button{
  flex:1;padding:13px 5px;
  border:1px solid #d6b04b;
  border-radius:12px;background:#18553b;
- color:white;font-size:15px;font-weight:bold;
+ color:white;font-size:15px;font-weight:bold;cursor:pointer;
 }
-#ranking{display:none;padding:15px}
+#ranking{display:none;padding:15px;max-width:460px;margin:0 auto}
 .rankrow{
  display:flex;justify-content:space-between;
  background:#16432e;margin:7px 0;
@@ -96,13 +199,13 @@ nav button{
 
 /* キャッチした瞬間の演出 */
 .catch-effect{
- position:absolute;z-index:5;pointer-events:none;
+ position:absolute;z-index:6;pointer-events:none;
  font-size:20px;font-weight:bold;white-space:nowrap;
  text-shadow:0 2px 5px #000;
  animation:catch-pop .8s ease-out forwards;
 }
 .catch-spark{
- position:absolute;z-index:4;pointer-events:none;
+ position:absolute;z-index:5;pointer-events:none;
  font-size:18px;
  animation:spark-pop .65s ease-out forwards;
 }
@@ -132,12 +235,35 @@ nav button{
 </div>
 
 <div id="game">
+ <div class="sky-stars"></div>
+ <div class="sleigh">🛷🎅</div>
+ <div class="village">
+  <div class="house left"><div class="window"></div></div>
+  <div class="house right"><div class="window"></div></div>
+ </div>
+ <div class="snow-ground"></div>
+ <div class="stage-tree"><div class="stage-tree-shape"><div class="stage-tree-top"></div></div></div>
+
  <div id="objects"></div>
  <div id="basket">🧺</div>
+
+ <div class="wood-dock">
+  <button class="wood-pad" type="button" onclick="startGame()" aria-label="スタート">
+   <span class="pad-dot"></span>
+  </button>
+  <button class="wood-pad" id="boostPad" type="button"
+   onpointerdown="setBoost(true)" onpointerup="setBoost(false)" onpointerleave="setBoost(false)" onpointercancel="setBoost(false)"
+   aria-label="ブースト">
+   <span class="pad-orb"></span>
+  </button>
+  <button class="wood-pad" type="button" onclick="showPage('ranking')" aria-label="ランキング">
+   <span class="pad-up"></span>
+  </button>
+ </div>
 </div>
 
-<button id="start" onclick="startGame()">🎮 GAME START</button>
-<button id="music" onclick="toggleMusic()">🎵 BGM ON</button>
+<button id="start" type="button" onclick="startGame()">🎮 GAME START</button>
+<button id="music" type="button" onclick="toggleMusic()">🎵 BGM ON</button>
 <div id="message">画面を左右に動かしてキャッチしよう！</div>
 
 <div class="treebox">
@@ -158,15 +284,15 @@ nav button{
 </div>
 
 <nav>
-<button onclick="showPage('play')">🎮 ゲーム</button>
-<button onclick="showPage('ranking')">🏆 ランキング</button>
+<button type="button" onclick="showPage('play')">🎮 ゲーム</button>
+<button type="button" onclick="showPage('ranking')">🏆 ランキング</button>
 </nav>
 
 <script>
 const emojis=["🎁","⭐","🔔","🎀","🍬","❄️","🧦"];
 const keys=["gift","star","bell","ribbon","candy","snow","sock"];
 
-let score=0,time=60,running=false;
+let score=0,time=60,running=false,boosting=false;
 let items=[],timer=null,spawn=null,last=0;
 let playerX=50;
 
@@ -231,16 +357,29 @@ const basket=document.getElementById("basket");
 
 function movePlayer(e){
  if(!running)return;
+ if(e.target.closest(".wood-dock"))return;
  const rect=game.getBoundingClientRect();
  playerX=Math.max(7,Math.min(93,
  (e.clientX-rect.left)/rect.width*100));
  basket.style.left=playerX+"%";
 }
 game.addEventListener("pointerdown",e=>{
+ if(e.target.closest(".wood-dock"))return;
  game.setPointerCapture(e.pointerId);
  movePlayer(e);
 });
 game.addEventListener("pointermove",movePlayer);
+
+function setBoost(active){
+ boosting=active && running;
+ basket.classList.toggle("boost",boosting);
+ document.getElementById("boostPad").classList.toggle("active",boosting);
+ if(boosting){
+  document.getElementById("message").textContent="⚡ キャッチ範囲＆スコア2倍ブースト中！";
+ }else if(running){
+  document.getElementById("message").textContent="🎄 キャッチ開始！！";
+ }
+}
 
 function makeItem(){
  const el=document.createElement("span");
@@ -256,7 +395,21 @@ function makeItem(){
  items.push(item);
 }
 
-// ===== オリジナルのクリスマス風BGM・効果音 =====
+// ===== 音源（MP3対応 + 予備の内蔵BGM・効果音） =====
+const BGM_FILE = "./leberch-christmas-440431.mp3"; // GitHubのindex.htmlと同じ場所に置くファイル名
+const bgmAudio = new Audio(BGM_FILE);
+bgmAudio.loop = true;
+bgmAudio.volume = 0.45;
+let useCustomBgm = false;
+
+bgmAudio.addEventListener("canplaythrough", () => {
+ useCustomBgm = true;
+ if(musicEnabled && running) startMusic();
+});
+bgmAudio.addEventListener("error", () => {
+ useCustomBgm = false;
+});
+
 let audioCtx=null;
 let musicEnabled=true;
 let musicTimer=null;
@@ -292,24 +445,34 @@ function playTone(freq,duration=0.28,volume=0.08,type="sine"){
 }
 
 function startMusic(){
- if(!musicEnabled||musicTimer)return;
+ if(!musicEnabled)return;
+ if(useCustomBgm){
+  stopFallbackMusic();
+  bgmAudio.play().catch(()=>{});
+  return;
+ }
+ if(musicTimer)return;
  ensureAudio();
  if(!audioCtx)return;
  musicTimer=setInterval(()=>{
   if(!running)return;
   const note=melody[melodyIndex];
   if(note)playTone(note,0.32,0.045,"sine");
-  // 高音を重ねてベルのような雰囲気にする
   if(note&&melodyIndex%4===0)playTone(note*2,0.22,0.018,"triangle");
   melodyIndex=(melodyIndex+1)%melody.length;
  },340);
 }
 
-function stopMusic(){
+function stopFallbackMusic(){
  if(musicTimer){
   clearInterval(musicTimer);
   musicTimer=null;
  }
+}
+
+function stopMusic(){
+ bgmAudio.pause();
+ stopFallbackMusic();
 }
 
 function toggleMusic(){
@@ -358,7 +521,8 @@ function catchEffect(x,y,type){
 function startGame(){
  if(running)return;
  ensureAudio();
- score=0;time=60;items=[];
+ score=0;time=60;items=[];boosting=false;
+ basket.classList.remove("boost");
  document.getElementById("score").textContent=score;
  document.getElementById("time").textContent=time;
  document.getElementById("message").textContent="🎄 キャッチ開始！！";
@@ -380,14 +544,15 @@ function loop(now){
  const elapsed=Math.min((now-last)/16.67,3);
  last=now;
  const rect=game.getBoundingClientRect();
- const basketY=rect.height-55;
+ const basketY=rect.height-115;
+ const hitRange=boosting?17:12;
  items=items.filter(item=>{
   item.y+=item.speed*elapsed;
   item.el.style.left=item.x+"%";
   item.el.style.top=item.y+"px";
-  if(item.y>=basketY-12&&item.y<=basketY+30&&
-  Math.abs(item.x-playerX)<12){
-   score+=10;
+  if(item.y>=basketY-14&&item.y<=basketY+28&&
+  Math.abs(item.x-playerX)<hitRange){
+   score+=boosting?20:10;
    total++;
    counts[keys[item.type]]=(counts[keys[item.type]]||0)+1;
    document.getElementById("score").textContent=score;
@@ -397,7 +562,7 @@ function loop(now){
    item.el.remove();
    return false;
   }
-  if(item.y>rect.height+30){
+  if(item.y>rect.height-62){
    item.el.remove();
    return false;
   }
@@ -408,6 +573,9 @@ function loop(now){
 
 function endGame(){
  running=false;
+ boosting=false;
+ basket.classList.remove("boost");
+ document.getElementById("boostPad").classList.remove("active");
  clearInterval(timer);
  clearInterval(spawn);
  stopMusic();
@@ -426,7 +594,6 @@ function endGame(){
  "🎉 終了！今回のスコア："+score+" pt";
  document.getElementById("start").textContent="🔄 もう一度プレイ";
 }
-
 </script>
 </body>
 </html>
