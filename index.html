@@ -16,6 +16,15 @@ header{
 }
 h1{color:#ffe59b;margin:4px;font-size:24px}
 .sub{color:#d7e9d9;font-size:12px}
+.player-bar{
+ display:flex;justify-content:center;align-items:center;gap:8px;
+ margin-top:8px;font-size:13px;color:#fff2bd;
+}
+.edit-name-btn{
+ background:#1d6344;color:#ffe59b;
+ border:1px solid #d6b04b;border-radius:12px;
+ padding:3px 10px;font-size:11px;font-weight:bold;cursor:pointer;
+}
 .stats{
  display:flex;justify-content:space-around;
  padding:10px;background:#102c22;
@@ -191,11 +200,45 @@ nav button{
 }
 #ranking{display:none;padding:15px;max-width:460px;margin:0 auto}
 .rankrow{
- display:flex;justify-content:space-between;
- background:#16432e;margin:7px 0;
- padding:12px;border-radius:9px;
+ display:flex;justify-content:space-between;align-items:center;
+ background:#16432e;border:1px solid rgba(214,176,75,.45);
+ margin:7px 0;padding:12px 14px;border-radius:10px;
 }
+.rank-val{color:#ffdf83}
 .small{font-size:12px;color:#cbd9ce}
+
+/* 名前設定モーダル */
+.modal-backdrop{
+ position:fixed;inset:0;z-index:50;
+ background:rgba(0,0,0,.72);
+ display:none;align-items:center;justify-content:center;
+ padding:16px;
+}
+.modal-backdrop.open{display:flex}
+.modal-card{
+ width:100%;max-width:360px;
+ background:#113828;border:2px solid #d6ad45;
+ border-radius:16px;padding:20px 16px;
+ box-shadow:0 12px 28px rgba(0,0,0,.55);
+}
+.modal-card h2{margin:0 0 6px;color:#ffe59b;font-size:20px}
+.modal-card p{margin:0 0 14px;font-size:12px;color:#d7e9d9}
+.name-input{
+ width:100%;padding:11px 12px;border-radius:10px;
+ border:2px solid #d6b04b;background:#081f16;color:#fff;
+ font-size:16px;text-align:center;outline:none;
+}
+.modal-actions{
+ display:flex;gap:10px;margin-top:14px;
+}
+.modal-save{
+ flex:1;padding:11px;border:0;border-radius:12px;
+ background:#d5a936;color:#173222;font-size:15px;font-weight:bold;cursor:pointer;
+}
+.modal-cancel{
+ padding:11px 14px;border:1px solid #d6b04b;border-radius:12px;
+ background:#18553b;color:#fff;font-size:13px;font-weight:bold;cursor:pointer;
+}
 
 /* キャッチした瞬間の演出 */
 .catch-effect{
@@ -225,13 +268,17 @@ nav button{
 <header>
 <h1>🎄 CHRISTMAS GAME 🎄</h1>
 <div class="sub">CATCH THE CHRISTMAS ITEMS!</div>
+<div class="player-bar">
+ <span>🎅 名前：<b id="currentNameDisplay">ゲスト</b></span>
+ <button class="edit-name-btn" type="button" onclick="openNameModal(false)">名前変更</button>
+</div>
 </header>
 
 <div id="play">
 <div class="stats">
  <div class="stat">⭐ SCORE<span id="score">0</span></div>
  <div class="stat">⏱ TIME<span id="time">60</span></div>
- <div class="stat">🏆 BEST<span id="best">0</span></div>
+ <div class="stat">🎁 飾り総数<span id="best">0</span></div>
 </div>
 
 <div id="game">
@@ -279,8 +326,21 @@ nav button{
 
 <div id="ranking">
 <h2>🏆 CHRISTMAS TOP 10</h2>
-<div class="small">この端末に保存された記録（仮）</div>
+<div class="small">この端末に保存された飾りの個数ランキング</div>
 <div id="ranklist"></div>
+</div>
+
+<!-- 名前設定モーダル -->
+<div id="nameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+ <div class="modal-card">
+  <h2 id="nameModalTitle">🎅 名前を設定しよう！</h2>
+  <p>ランキングに表示される名前を入力してね（最大16文字）</p>
+  <input id="nameInput" class="name-input" type="text" maxlength="16" placeholder="例：サンタ太郎">
+  <div class="modal-actions">
+   <button id="nameCancelBtn" class="modal-cancel" type="button" onclick="closeNameModal()">あとで</button>
+   <button class="modal-save" type="button" onclick="savePlayerName()">決定する</button>
+  </div>
+ </div>
 </div>
 
 <nav>
@@ -292,7 +352,7 @@ nav button{
 const emojis=["🎁","⭐","🔔","🎀","🍬","❄️","🧦"];
 const keys=["gift","star","bell","ribbon","candy","snow","sock"];
 
-let score=0,time=60,running=false,boosting=false;
+let score=0,time=60,caughtInRound=0,running=false,boosting=false;
 let items=[],timer=null,spawn=null,last=0;
 let playerX=50;
 
@@ -300,10 +360,54 @@ let saved=JSON.parse(localStorage.getItem("christmasTree")||"{}");
 let total=Number(saved.total)||0;
 let counts=saved.counts||{};
 
+let playerName=localStorage.getItem("christmasPlayerName")||"";
 let records=JSON.parse(localStorage.getItem("christmasScores")||"[]");
-let best=Number(localStorage.getItem("christmasBest")||0);
+// 既存の古い記録データがあれば飾り個数（ornaments）形式に寄せる
+records=records.map(r=>({
+ name: r.name || playerName || "ゲスト",
+ ornaments: typeof r.ornaments === "number" ? r.ornaments : Math.max(0, Math.round((r.score||0)/10))
+}));
 
-document.getElementById("best").textContent=best;
+function updateNameDisplay(){
+ const shownName=playerName || "ゲスト";
+ document.getElementById("currentNameDisplay").textContent=shownName;
+}
+updateNameDisplay();
+
+function openNameModal(isFirstOpen){
+ const modal=document.getElementById("nameModal");
+ const input=document.getElementById("nameInput");
+ const cancelBtn=document.getElementById("nameCancelBtn");
+ input.value=playerName;
+ cancelBtn.style.display=isFirstOpen?"none":"inline-block";
+ modal.classList.add("open");
+ setTimeout(()=>input.focus(),50);
+}
+
+function closeNameModal(){
+ document.getElementById("nameModal").classList.remove("open");
+}
+
+function savePlayerName(){
+ const input=document.getElementById("nameInput");
+ const cleaned=input.value.trim().slice(0,16);
+ playerName=cleaned || "ゲスト";
+ localStorage.setItem("christmasPlayerName",playerName);
+ updateNameDisplay();
+ closeNameModal();
+ if(document.getElementById("ranking").style.display==="block"){
+  renderRanking();
+ }
+}
+
+document.getElementById("nameInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")savePlayerName();
+});
+
+// 初回アクセス時に名前未設定ならモーダルを表示
+if(!playerName){
+ openNameModal(true);
+}
 
 function saveTree(){
  localStorage.setItem("christmasTree",JSON.stringify({
@@ -311,8 +415,14 @@ function saveTree(){
  }));
 }
 
+function updateBestOrnaments(){
+ const maxOrnament=records.reduce((m,r)=>Math.max(m,r.ornaments||0),total);
+ document.getElementById("best").textContent=maxOrnament+"個";
+}
+
 function renderTree(){
  document.getElementById("total").textContent=total;
+ updateBestOrnaments();
  const area=document.getElementById("ornaments");
  area.innerHTML="";
  let shown=0;
@@ -339,17 +449,19 @@ function showPage(page){
 function renderRanking(){
  const area=document.getElementById("ranklist");
  area.innerHTML="";
- records.slice(0,10).forEach((r,i)=>{
+ const sorted=[...records].sort((a,b)=>(b.ornaments||0)-(a.ornaments||0));
+ sorted.slice(0,10).forEach((r,i)=>{
   let row=document.createElement("div");
   row.className="rankrow";
   let name=document.createElement("b");
   name.textContent=(["🥇","🥈","🥉"][i]||"🏅")+" "+(i+1)+"位　"+r.name;
   let pts=document.createElement("b");
-  pts.textContent=r.score+" pt";
+  pts.className="rank-val";
+  pts.textContent=(r.ornaments||0)+" 個";
   row.append(name,pts);
   area.appendChild(row);
  });
- if(records.length===0)area.textContent="まだ記録がありません";
+ if(sorted.length===0)area.textContent="まだ記録がありません";
 }
 
 const game=document.getElementById("game");
@@ -396,7 +508,7 @@ function makeItem(){
 }
 
 // ===== 音源（MP3対応 + 予備の内蔵BGM・効果音） =====
-const BGM_FILE = "./leberch-christmas-440431.mp3"; // GitHubのindex.htmlと同じ場所に置くファイル名
+const BGM_FILE = "./leberch-christmas-440431.mp3";
 const bgmAudio = new Audio(BGM_FILE);
 bgmAudio.loop = true;
 bgmAudio.volume = 0.45;
@@ -521,7 +633,7 @@ function catchEffect(x,y,type){
 function startGame(){
  if(running)return;
  ensureAudio();
- score=0;time=60;items=[];boosting=false;
+ score=0;time=60;caughtInRound=0;items=[];boosting=false;
  basket.classList.remove("boost");
  document.getElementById("score").textContent=score;
  document.getElementById("time").textContent=time;
@@ -554,6 +666,7 @@ function loop(now){
   Math.abs(item.x-playerX)<hitRange){
    score+=boosting?20:10;
    total++;
+   caughtInRound++;
    counts[keys[item.type]]=(counts[keys[item.type]]||0)+1;
    document.getElementById("score").textContent=score;
    renderTree();
@@ -581,17 +694,16 @@ function endGame(){
  stopMusic();
  items.forEach(i=>i.el.remove());
  items=[];
- if(score>best){
-  best=score;
-  localStorage.setItem("christmasBest",best);
- }
- document.getElementById("best").textContent=best;
- records.push({name:"Player",score:score});
- records.sort((a,b)=>b.score-a.score);
+
+ const activeName=playerName || "ゲスト";
+ records.push({name:activeName,ornaments:total});
+ records.sort((a,b)=>(b.ornaments||0)-(a.ornaments||0));
  records=records.slice(0,10);
  localStorage.setItem("christmasScores",JSON.stringify(records));
+ updateBestOrnaments();
+
  document.getElementById("message").textContent=
- "🎉 終了！今回のスコア："+score+" pt";
+ "🎉 終了！今回の飾り："+caughtInRound+"個（総合 "+total+"個）";
  document.getElementById("start").textContent="🔄 もう一度プレイ";
 }
 </script>
