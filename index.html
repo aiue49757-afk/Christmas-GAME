@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Christmas Game 🎄</title>
+<title>ChristmasEventGAME</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
@@ -316,7 +316,7 @@ nav button{
 <body>
 
 <header>
-<h1>🎄 CHRISTMAS GAME 🎄</h1>
+<h1>🎄 ChristmasEventGAME 🎄</h1>
 <div class="sub">CATCH THE CHRISTMAS ITEMS!</div>
 <div class="player-bar">
  <span>🎅 プレイヤー：<b id="currentNameDisplay">ゲスト</b></span>
@@ -419,16 +419,22 @@ let saved=JSON.parse(localStorage.getItem("christmasTree")||"{}");
 let total=Number(saved.total)||0;
 let counts=saved.counts||{};
 let localResetVersion=localStorage.getItem(RESET_VERSION_KEY)||"";
+// リセット前の累計飾り数（リセット未実施でも50個ごとに演出を出すため）
+let cycleOrnamentCount=Number(saved.cycleCount);
+if(Number.isNaN(cycleOrnamentCount)){
+ cycleOrnamentCount=total;
+}
 
 function saveTree(){
  localStorage.setItem("christmasTree",JSON.stringify({
-  total:total,counts:counts
+  total:total,counts:counts,cycleCount:cycleOrnamentCount
  }));
 }
 
 function resetTreeData(newVersion){
  total=0;
  counts={};
+ cycleOrnamentCount=0;
  saveTree();
  if(newVersion!==undefined && newVersion!==null && String(newVersion)!==""){
   localResetVersion=String(newVersion);
@@ -751,24 +757,16 @@ function playSantaHoHoHo(){
    osc.stop(audioCtx.currentTime + p.dur + 0.02);
   }, p.delay);
  });
- // 後ろでシャンシャン鈴も鳴らす
  setTimeout(playJingleBells, 180);
 }
 
-// 飾れた個数に応じたサンタ＆鈴の演出
-function triggerMilestoneCelebration(count){
- // 50個ごと：サンタ「ほっほっほー！」大演出
- if(count > 0 && count % 50 === 0){
+// 飾れた個数（50個ごと）に応じたサンタ＆鈴の演出
+function triggerMilestoneCelebration(cycleCount, totalCount){
+ if(cycleCount > 0 && cycleCount % 50 === 0){
   playSantaHoHoHo();
   game.classList.add("santa-flash");
   setTimeout(()=>game.classList.remove("santa-flash"), 900);
-  showMilestoneBanner("🎅✨", `ほっほっほー！飾り ${count}個突破！`, "メリークリスマス！すごい集まりっぷりじゃ！");
-  return;
- }
- // 10個・25個・40個・60個・80個など（10の倍数＆25の倍数）：シャンシャン鈴＆サンタ演出
- if(count > 0 && (count % 10 === 0 || count % 25 === 0)){
-  playJingleBells();
-  showMilestoneBanner("🔔🎅", `シャンシャン！飾り ${count}個達成！`, "ほっほっほ！サンタも喜んでるよ！");
+  showMilestoneBanner("🎅✨", `ほっほっほー！50個ごとにサンタ登場！（合計 ${totalCount}個）`, "メリークリスマス！すごい集まりっぷりじゃ！");
  }
 }
 
@@ -900,13 +898,14 @@ function loop(now){
   Math.abs(item.x-playerX)<hitRange){
    score+=boosting?20:10;
    total++;
+   cycleOrnamentCount++;
    caughtInRound++;
    if(item.type===0)giftInRound++;
    counts[keys[item.type]]=(counts[keys[item.type]]||0)+1;
    renderTree();
    saveTree();
    catchEffect(item.x,item.y,item.type);
-   triggerMilestoneCelebration(total);
+   triggerMilestoneCelebration(cycleOrnamentCount,total);
    item.el.remove();
    return false;
   }
