@@ -484,7 +484,6 @@ async function checkRemoteResetVersion(){
 
   const remoteVersion=String(remoteVal);
   if(localResetVersion==="" && (total>0 || Object.keys(counts).length>0)){
-   // 初回導入時にすでに飾りがある場合、次の数字変更でリセットできるように基準だけ保存
    localResetVersion=remoteVersion;
    localStorage.setItem(RESET_VERSION_KEY,localResetVersion);
    return false;
@@ -632,19 +631,16 @@ function makeItem(){
  items.push(item);
 }
 
-// ===== 音源（MP3対応 + 予備の内蔵BGM・効果音） =====
+// ===== 音源（iPhone対応 MP3直接再生 + 予備の内蔵BGM） =====
 const BGM_FILE = "./leberch-christmas-440431.mp3";
 const bgmAudio = new Audio(BGM_FILE);
 bgmAudio.loop = true;
 bgmAudio.volume = 0.45;
-let useCustomBgm = false;
+bgmAudio.preload = "auto";
+let mp3Failed = false;
 
-bgmAudio.addEventListener("canplaythrough", () => {
- useCustomBgm = true;
- if(musicEnabled && running) startMusic();
-});
 bgmAudio.addEventListener("error", () => {
- useCustomBgm = false;
+ mp3Failed = true;
 });
 
 let audioCtx=null;
@@ -681,13 +677,7 @@ function playTone(freq,duration=0.28,volume=0.08,type="sine"){
  osc.stop(audioCtx.currentTime+duration+0.03);
 }
 
-function startMusic(){
- if(!musicEnabled)return;
- if(useCustomBgm){
-  stopFallbackMusic();
-  bgmAudio.play().catch(()=>{});
-  return;
- }
+function startFallbackMusic(){
  if(musicTimer)return;
  ensureAudio();
  if(!audioCtx)return;
@@ -698,6 +688,21 @@ function startMusic(){
   if(note&&melodyIndex%4===0)playTone(note*2,0.22,0.018,"triangle");
   melodyIndex=(melodyIndex+1)%melody.length;
  },340);
+}
+
+function startMusic(){
+ if(!musicEnabled)return;
+ if(!mp3Failed){
+  stopFallbackMusic();
+  const p = bgmAudio.play();
+  if(p !== undefined){
+   p.catch(() => {
+    startFallbackMusic();
+   });
+  }
+  return;
+ }
+ startFallbackMusic();
 }
 
 function stopFallbackMusic(){
