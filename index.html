@@ -371,6 +371,7 @@ nav button{
 <script>
 // ===== Firebase Realtime Database URL =====
 const DB_URL = "https://christmas-game-rank-default-rtdb.firebaseio.com";
+const RESET_VERSION_KEY = "christmasResetVersion";
 
 const emojis=["🎁","⭐","🔔","🎀","🍬","❄️","🧦"];
 const keys=["gift","star","bell","ribbon","candy","snow","sock"];
@@ -382,6 +383,24 @@ let playerX=50;
 let saved=JSON.parse(localStorage.getItem("christmasTree")||"{}");
 let total=Number(saved.total)||0;
 let counts=saved.counts||{};
+let localResetVersion=localStorage.getItem(RESET_VERSION_KEY)||"";
+
+function saveTree(){
+ localStorage.setItem("christmasTree",JSON.stringify({
+  total:total,counts:counts
+ }));
+}
+
+function resetTreeData(newVersion){
+ total=0;
+ counts={};
+ saveTree();
+ if(newVersion!==undefined && newVersion!==null && String(newVersion)!==""){
+  localResetVersion=String(newVersion);
+  localStorage.setItem(RESET_VERSION_KEY,localResetVersion);
+ }
+ renderTree();
+}
 
 // プレイヤー固有IDと名前
 let playerId=localStorage.getItem("christmasPlayerId");
@@ -433,12 +452,6 @@ if(!playerName){
  openNameModal(true);
 }
 
-function saveTree(){
- localStorage.setItem("christmasTree",JSON.stringify({
-  total:total,counts:counts
- }));
-}
-
 function renderTree(){
  const giftCount=Number(counts.gift)||0;
  document.getElementById("total").textContent=total;
@@ -461,7 +474,34 @@ function renderTree(){
 }
 renderTree();
 
-// ===== Firebase 送信＆取得 =====
+// ===== Firebase リセットバージョン確認＆送信・取得 =====
+async function checkRemoteResetVersion(){
+ try{
+  const res=await fetch(`${DB_URL}/config/resetVersion.json`);
+  if(!res.ok)return false;
+  const remoteVal=await res.json();
+  if(remoteVal===null || remoteVal===undefined)return false;
+
+  const remoteVersion=String(remoteVal);
+  if(localResetVersion==="" && (total>0 || Object.keys(counts).length>0)){
+   // 初回導入時にすでに飾りがある場合、次の数字変更でリセットできるように基準だけ保存
+   localResetVersion=remoteVersion;
+   localStorage.setItem(RESET_VERSION_KEY,localResetVersion);
+   return false;
+  }
+
+  if(remoteVersion!==localResetVersion){
+   resetTreeData(remoteVersion);
+   document.getElementById("message").textContent="🔄 新しいシーズンが始まり、飾りの個数がリセットされたよ！";
+   return true;
+  }
+  return false;
+ }catch(err){
+  console.error("Reset version check error:",err);
+  return false;
+ }
+}
+
 async function syncScoreToFirebase(){
  const giftCount=Number(counts.gift)||0;
  const payload={
@@ -503,7 +543,6 @@ async function loadOnlineRanking(){
    updatedAt:Number(val.updatedAt)||0
   }));
 
-  // プレゼント数が多い順 → 同じなら総合飾り数が多い順
   list.sort((a,b)=>{
    if(b.gifts!==a.gifts)return b.gifts-a.gifts;
    if(b.ornaments!==a.ornaments)return b.ornaments-a.ornaments;
@@ -546,6 +585,7 @@ function showPage(page){
  page==="play"?"block":"none";
  document.getElementById("ranking").style.display=
  page==="ranking"?"block":"none";
+ if(page==="play")checkRemoteResetVersion();
  if(page==="ranking")loadOnlineRanking();
 }
 
@@ -714,8 +754,9 @@ function catchEffect(x,y,type){
  playCatchSound(type);
 }
 
-function startGame(){
+async function startGame(){
  if(running)return;
+ await checkRemoteResetVersion();
  ensureAudio();
  score=0;time=60;caughtInRound=0;giftInRound=0;items=[];boosting=false;
  basket.classList.remove("boost");
@@ -785,7 +826,9 @@ async function endGame(){
   : `🎉 終了！🎁プレゼント+${giftInRound}個（※通信エラーでランキング送信失敗）`;
  document.getElementById("start").textContent="🔄 もう一度プレイ";
 }
+
+// 初期読み込み時にリモートのリセット番号を確認
+checkRemoteResetVersion();
 </script>
 </body>
 </html>
-
